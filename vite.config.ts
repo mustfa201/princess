@@ -5,6 +5,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages project URL: https://mustfa201.github.io/princess/
+    // This tells Vite to load assets from /princess/ instead of /
+    base: '/princess/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
