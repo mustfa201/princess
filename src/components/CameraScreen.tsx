@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Camera, RefreshCw, ZoomIn, ZoomOut, Zap, Eye, Sparkles, Heart } from 'lucide-react';
+import { Camera, ZoomIn, ZoomOut, Zap, Eye, Sparkles, Heart } from 'lucide-react';
 import { loveMusicBox } from '../utils/audio';
 import { PRINCESSES } from '../data';
 import { PrincessPhoto } from '../types';
@@ -18,6 +18,7 @@ export default function CameraScreen({ onSnap }: CameraScreenProps) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [hasCamera, setHasCamera] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [cameraError, setCameraError] = useState<string>('');
   const [zoom, setZoom] = useState<number>(1);
   const [flashOn, setFlashOn] = useState<boolean>(true);
   const [selectedFilter, setSelectedFilter] = useState<'fairy' | 'retro' | 'warm'>('fairy');
@@ -32,18 +33,26 @@ export default function CameraScreen({ onSnap }: CameraScreenProps) {
     async function setupCamera() {
       try {
         setIsLoading(true);
-        const mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
-        });
+        setCameraError('');
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Camera API unavailable');
+        }
+        let mediaStream: MediaStream;
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
+          });
+        } catch {
+          // Fallback for browsers/devices that reject facingMode constraint
+          mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        }
         activeStream = mediaStream;
         setStream(mediaStream);
         setHasCamera(true);
-        if (videoRef.current) {
-          videoRef.current.srcObject = mediaStream;
-        }
       } catch (err) {
         console.warn('Camera access denied or unavailable:', err);
         setHasCamera(false);
+        setCameraError('Allow camera permission and use HTTPS.');
       } finally {
         setIsLoading(false);
       }
@@ -58,6 +67,15 @@ export default function CameraScreen({ onSnap }: CameraScreenProps) {
       }
     };
   }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !stream) return;
+    video.srcObject = stream;
+    video.play().catch(() => {
+      // Some browsers require an explicit user interaction; keep UI alive.
+    });
+  }, [stream]);
 
   const handleZoomIn = () => {
     if (zoom < 1.8) {
@@ -255,6 +273,7 @@ export default function CameraScreen({ onSnap }: CameraScreenProps) {
                   ref={videoRef}
                   autoPlay
                   playsInline
+                  muted
                   style={{ transform: `scale(${zoom}) scaleX(-1)` }}
                   className={`w-full h-full object-cover transition-transform duration-300 ${
                     selectedFilter === 'fairy' ? 'brightness-110 contrast-95 saturate-110 sepia-10' :
@@ -284,7 +303,7 @@ export default function CameraScreen({ onSnap }: CameraScreenProps) {
                     Say Cheese! <Sparkles className="w-4 h-4 text-pink-400 fill-pink-450 inline animate-bounce" />
                   </span>
                   <p className="text-pink-850/80 text-[11px] max-w-xs mt-1 z-10 font-bold dropdown shadow-sm bg-white/60 p-1 px-3 rounded-full">
-                    Proceed to capture your magic match!
+                    {isLoading ? 'Opening camera...' : (cameraError || 'Proceed to capture your magic match!')}
                   </p>
                 </div>
               )}
