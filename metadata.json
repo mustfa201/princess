@@ -1,0 +1,6 @@
+{
+  "name": "To My Princess",
+  "description": "A beautiful virtual camera and scrolling interactive love letter experiences for my amazing long-distance girlfriend.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
